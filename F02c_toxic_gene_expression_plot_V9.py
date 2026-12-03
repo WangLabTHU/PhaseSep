@@ -9,8 +9,8 @@ from scipy import stats
 # Project layout: data in ./data, figures in ./figs.
 DATA_DIR = './data'
 FIG_DIR = './figs'
-INPUT_CSV = os.path.join(DATA_DIR, 'toxic_gene_expression_raw_data_V7.csv')
-FIG_STEM = 'F02c_Cell_Viability_Plot_V7'
+INPUT_CSV = os.path.join(DATA_DIR, 'toxic_gene_expression_raw_data_V9.csv')
+FIG_STEM = 'F02c_Cell_Viability_Plot_V9'
 DPI = 600
 # equivalence test added with v6_Figure_2C: a +/- 5 percentage-point margin on the
 # Normalized_Viability scale, two one-sided Welch tests, 90% CI
@@ -44,7 +44,7 @@ os.makedirs(FIG_DIR, exist_ok=True)
 if not os.path.exists(INPUT_CSV):
     raise FileNotFoundError(
         f"{INPUT_CSV} not found. This is the raw viability table for the figure; "
-        "place toxic_gene_expression_raw_data_V7.csv in ./data/."
+        "place toxic_gene_expression_raw_data_V9.csv in ./data/."
     )
 
 raw_df = pd.read_csv(INPUT_CSV, header=None)
@@ -52,16 +52,18 @@ raw_df = pd.read_csv(INPUT_CSV, header=None)
 column_definitions = {
     1: {"Sample": "S1", "Dox": "+"},
     2: {"Sample": "S1", "Dox": "-"},
-    3: {"Sample": "S3", "Dox": "+"},
-    4: {"Sample": "S3", "Dox": "-"},
-    5: {"Sample": "S4", "Dox": "+"},
-    6: {"Sample": "S4", "Dox": "-"},
-    7: {"Sample": "S6", "Dox": "+"},
-    8: {"Sample": "S6", "Dox": "-"},
-    9: {"Sample": "S7", "Dox": "+"},
-    10: {"Sample": "S7", "Dox": "-"},
-    11: {"Sample": "Mock", "Dox": "+"},
-    12: {"Sample": "Mock", "Dox": "-"},
+    3: {"Sample": "S2", "Dox": "+"},
+    4: {"Sample": "S2", "Dox": "-"},
+    5: {"Sample": "S3", "Dox": "+"},
+    6: {"Sample": "S3", "Dox": "-"},
+    7: {"Sample": "S4", "Dox": "+"},
+    8: {"Sample": "S4", "Dox": "-"},
+    9: {"Sample": "S6", "Dox": "+"},
+    10: {"Sample": "S6", "Dox": "-"},
+    11: {"Sample": "S7", "Dox": "+"},
+    12: {"Sample": "S7", "Dox": "-"},
+    13: {"Sample": "Mock", "Dox": "+"},
+    14: {"Sample": "Mock", "Dox": "-"},
 }
 
 # Row 0 = sample, 1 = cis-RE, 2 = trans-RE, 3 = GCV, 4 = Dox, 5:14 = rep1..rep9.
@@ -244,7 +246,7 @@ def tost_welch(sample_test, sample_ref, dox_cond, margin=EQUIV_MARGIN,
             "p_tost": p_tost,
             "is_equiv": p_tost < alpha}
 
-sample_order = ["S1", "S3", "S4", "S6", "S7", "Mock"]
+sample_order = ["S1", "S2", "S3", "S4", "S6", "S7", "Mock"]
 unique_samples = [s for s in sample_order if s in df_summary["Sample"].unique()]
 
 required_samples = ["S1", "S3", "S7"]
@@ -286,8 +288,8 @@ dox_plus_data = (
 # ==========================================
 # 5. STANDARDIZED GRAPHICAL RENDERING
 # ==========================================
-width_inch = 105 / 25.4
-height_inch = 58 / 25.4
+width_inch = 110 / 25.4
+height_inch = 50 / 25.4
 
 fig, ax = plt.subplots(figsize=(width_inch, height_inch))
 

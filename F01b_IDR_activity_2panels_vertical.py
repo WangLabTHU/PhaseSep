@@ -63,13 +63,13 @@ mean_leak_pc = float(leak_means[pc_idx])
 n_samples = len(sample_names)
 x = np.arange(n_samples)
 
-# --- EXACT CANVAS DIMENSIONS (75mm x 59mm) ---
+# --- EXACT CANVAS DIMENSIONS (75mm x 52mm) ---
 
 width_inch = 75 / 25.4
-height_inch = 59 / 25.4
+height_inch = 52 / 25.4
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(width_inch, height_inch), sharex=True)
 
-# TOP PANEL: Induction (dark blue bars)
+# TOP PANEL: Induced activity (dark blue bars)
 bars1 = ax1.bar(x, exp_means, yerr=exp_stds, capsize=2, color='#012f48', width=0.5,
                 alpha=0.8, ecolor='black', error_kw={'linewidth': 0.25, 'capthick': 0.25})
 ax1.tick_params(axis='y', labelcolor='#012f48', pad=1)
@@ -98,35 +98,51 @@ ax2.yaxis.set_major_formatter(formatter2)
 # Small adjustment: move the "10^1" multiplier text so it doesn't overlap titles
 ax2.yaxis.get_offset_text().set_fontsize(5)
 
+# OVERLAY INDIVIDUAL REPLICATE DOTS ON BOTH PANELS
+np.random.seed(42)
+jitter = 0.08
+
+for i in range(n_samples):
+    exp_pts = df[exp_cols].iloc[i].dropna().values
+    x_exp = x[i] + np.random.uniform(-jitter, jitter, size=len(exp_pts))
+    ax1.scatter(x_exp, exp_pts, color='black', s=1.0, zorder=4, alpha=0.85, linewidths=0)
+
+    leak_pts = df[leak_cols].iloc[i].dropna().values
+    x_leak = x[i] + np.random.uniform(-jitter, jitter, size=len(leak_pts))
+    ax2.scatter(x_leak, leak_pts, color='black', s=1.0, zorder=4, alpha=0.85, linewidths=0)
+
 # SINGLE SHARED Y-AXIS LABEL (Centered vertically across both panels)
-fig.supylabel('Fluorescence intensity a.u.', fontweight='bold', fontsize=5, x=0.08)
+fig.supylabel('Fluorescence intensity a.u.', fontweight='bold', fontsize=5, x=0.1)
 
 # T-TESTS
 pvals_exp = []
 pvals_leak = []
 for i in range(1, n_samples):
-    reps_exp = df[exp_cols].iloc[i].astype(np.float64).values
-    reps_leak = df[leak_cols].iloc[i].astype(np.float64).values
+    reps_exp = df[exp_cols].iloc[i].astype(np.float64).dropna().values
+    reps_leak = df[leak_cols].iloc[i].astype(np.float64).dropna().values
     _, p_exp = stats.ttest_1samp(reps_exp, mean_expression_pc)
     _, p_leak = stats.ttest_1samp(reps_leak, mean_leak_pc)
     pvals_exp.append(p_exp)
     pvals_leak.append(p_leak)
 
 
-# Significance function
-def add_significance(ax, pvals, means, stds):
+# Significance function accounting for both error bars and individual dots
+def add_significance(ax, pvals, means, stds, rep_cols):
     for sample_idx, p in zip(range(1, n_samples), pvals):
         if p < 0.001: stars = '***'
         elif p < 0.01: stars = '**'
         elif p < 0.05: stars = '*'
         else: stars = 'ns'
-        x_pos = x[sample_idx]
-        y_pos = means[sample_idx] + stds[sample_idx] * 1.2
-        ax.text(x_pos, y_pos, stars, ha='center', va='bottom',
-                fontsize=5)
 
-add_significance(ax1, pvals_exp, exp_means, exp_stds)
-add_significance(ax2, pvals_leak, leak_means, leak_stds)
+        reps = df[rep_cols].iloc[sample_idx].astype(np.float64).dropna().values
+        max_pt = np.nanmax(reps) if len(reps) > 0 else means[sample_idx]
+        top_val = max(means[sample_idx] + stds[sample_idx] * 1.2, max_pt)
+        y_pos = top_val * 1.03
+
+        ax.text(x[sample_idx], y_pos, stars, ha='center', va='bottom', fontsize=5)
+
+add_significance(ax1, pvals_exp, exp_means, exp_stds, exp_cols)
+add_significance(ax2, pvals_leak, leak_means, leak_stds, leak_cols)
 
 # Shared formatting
 #fig.suptitle('Expression and Leakiness vs Positive Control (1-sample t-test)',

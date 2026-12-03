@@ -1,4 +1,3 @@
-import itertools
 import os
 
 import joblib
@@ -33,7 +32,7 @@ plt.rcParams.update({
 plt.rcParams['pdf.fonttype'] = 42
 plt.rcParams['ps.fonttype'] = 42
 
-selected_samples = ["PSV-4", "PSV-5", "PSV-29", "PSV-53", "PSV-46"]
+selected_samples = []  # the V9 reference draws no per-point labels
 
 EXPR_COLS = ["Dox + rep 1", "Dox + rep 2", "Dox + rep 3"]
 LEAK_COLS = ["Dox - rep 1", "Dox - rep 2", "Dox - rep 3"]
@@ -72,7 +71,7 @@ plot_config = {
     "leak_cols_norm": [c + "_norm" for c in LEAK_COLS],
     "vline": 0.7,
     "xlim": [0.5, 1.05],
-    "ylim": [0, 2.05],
+    "ylim": [0, 2.0],
 }
 
 plot_groups = {
@@ -134,6 +133,8 @@ for strategy, df in df_dict.items():
                 df.loc[idx, col + "_norm" + suffix] = df.loc[idx, col] / leak_mean
 
 
+# one failed replicate drops only itself: the SEM and the t-test use only
+# the finite wells on each side, never the raw NaN-propagating mean
 def sem(values):
     values = values[np.isfinite(values)]
     return np.std(values, ddof=1) / np.sqrt(len(values)) if len(values) > 1 else np.nan
@@ -164,10 +165,17 @@ for ax, (fig_name, (strategy, teto_keep)) in zip(axes, plot_groups.items()):
     if strategy_df.empty:
         raise ValueError(f"{strategy}: no rows for tetO_num {teto_keep}.")
 
-    strategy_df["relative_expression"] = strategy_df[plot_config["expr_cols_norm"]].mean(1)
-    strategy_df["relative_leakiness"] = strategy_df[plot_config["leak_cols_norm"]].mean(1)
-    control_df["relative_expression"] = control_df[plot_config["expr_cols_norm"]].mean(1)
-    control_df["relative_leakiness"] = control_df[plot_config["leak_cols_norm"]].mean(1)
+    # means and SEMs use only the finite replicates, as in the table
+    for frame in (strategy_df, control_df):
+        frame["relative_expression"] = frame[plot_config["expr_cols_norm"]].mean(1)
+        frame["relative_leakiness"] = frame[plot_config["leak_cols_norm"]].mean(1)
+        frame["expr_sem"] = (
+            frame[plot_config["expr_cols_norm"]].std(axis=1, ddof=1)
+            / np.sqrt(frame[plot_config["expr_cols_norm"]].notna().sum(axis=1)))
+        frame["leak_sem"] = (
+            frame[plot_config["leak_cols_norm"]].std(axis=1, ddof=1)
+            / np.sqrt(frame[plot_config["leak_cols_norm"]].notna().sum(axis=1)))
+    plot_control_df = control_df.drop_duplicates(subset=["Sample ID"])
 
     for _, row in strategy_df.iterrows():
         record = {
@@ -207,6 +215,18 @@ for ax, (fig_name, (strategy, teto_keep)) in zip(axes, plot_groups.items()):
             ["Syntax", "Mutant", "Trans plasmid ID"], dropna=False):
         chosen_color = palette.get(syntax_val, "lightgrey")
         chosen_marker = shape_mapping.get(mutant_val, "o")
+        ax.errorbar(
+            tmp["relative_expression"],
+            tmp["relative_leakiness"],
+            xerr=tmp["expr_sem"],
+            yerr=tmp["leak_sem"],
+            fmt="none",
+            ecolor=chosen_color,
+            elinewidth=0.25,
+            capsize=0,
+            alpha=0.45,
+            zorder=2,
+        )
         ax.scatter(
             tmp["relative_expression"],
             tmp["relative_leakiness"],
@@ -216,23 +236,41 @@ for ax, (fig_name, (strategy, teto_keep)) in zip(axes, plot_groups.items()):
             marker=chosen_marker,
             linewidths=0.3,
             alpha=0.85,
+            zorder=3,
             label="_nolegend_",
         )
 
-    # Operator controls, averaged over every experiment date
+    # Operator controls (black = PSD2-FUS, white = PSD0-pwx156)
     for trans_val, color_val in [("PSD2-FUS", "black"), ("PSD0-pwx156", "white")]:
-        ctrl_subset = control_df[control_df["Trans plasmid ID"] == trans_val]
+        ctrl_subset = plot_control_df[plot_control_df["Trans plasmid ID"] == trans_val]
         if ctrl_subset.empty:
             continue
+        ctrl_expr = ctrl_subset["relative_expression"].mean()
+        ctrl_leak = ctrl_subset["relative_leakiness"].mean()
+        ctrl_expr_sem = ctrl_subset["expr_sem"].mean()
+        ctrl_leak_sem = ctrl_subset["leak_sem"].mean()
+        ax.errorbar(
+            [ctrl_expr],
+            [ctrl_leak],
+            xerr=[ctrl_expr_sem],
+            yerr=[ctrl_leak_sem],
+            fmt="none",
+            ecolor="black",
+            elinewidth=0.25,
+            capsize=0,
+            alpha=0.6,
+            zorder=2,
+        )
         ax.scatter(
-            [ctrl_subset["relative_expression"].mean()],
-            [ctrl_subset["relative_leakiness"].mean()],
+            [ctrl_expr],
+            [ctrl_leak],
             s=12,
             c=color_val,
             edgecolors="black",
             marker="o",
             linewidths=0.3,
             alpha=0.85,
+            zorder=3,
             label="_nolegend_",
         )
 
@@ -254,8 +292,6 @@ for ax, (fig_name, (strategy, teto_keep)) in zip(axes, plot_groups.items()):
         ax.set_ylabel("")
     ax.set_title(display_title, fontsize=5, fontweight="bold", pad=5)
 
-    ax.axvline(plot_config["vline"], ls="--", color="grey", linewidth=0.25, alpha=0.6)
-    ax.axhline(0.6, ls="--", color="grey", linewidth=0.25, alpha=0.6)
     ax.set_xlim(plot_config["xlim"])
     ax.set_ylim(plot_config["ylim"])
     ax.tick_params(axis="both", which="major", length=1, width=0.25, pad=1)
@@ -307,9 +343,9 @@ fig.legend(
     handler_map={tuple: VerticalHandlerTuple(ndivide=None)},
     labelspacing=0.3,
     frameon=False,
-    fontsize=4.2,
-    columnspacing=0.5,
-    handletextpad=0.1,
+    fontsize=4.5,
+    columnspacing=0.85,
+    handletextpad=0.2,
 )
 
 fig.subplots_adjust(wspace=0.1, bottom=0.20, top=0.82, left=0.08, right=0.96)
@@ -324,27 +360,3 @@ stats_df = pd.DataFrame(all_stats_records)
 stats_df.to_csv(os.path.join(FIG_DIR, TABLE_STEM + ".csv"), index=False)
 stats_df.to_excel(os.path.join(FIG_DIR, TABLE_STEM + ".xlsx"), index=False)
 
-for label in ("rtTA", "FUS"):
-    print(f"\n[{label}] library means")
-    print(stats_df.groupby("Library")[
-        [f"Expr_Mean_{label}", f"Leak_Mean_{label}"]].mean().round(4).to_string())
-
-    rows = []
-    for metric in ("Expr", "Leak"):
-        for lib_a, lib_b in itertools.combinations(["Lib1", "Lib2", "Lib3"], 2):
-            a = stats_df.loc[stats_df["Library"] == lib_a,
-                             f"{metric}_Mean_{label}"].dropna()
-            b = stats_df.loc[stats_df["Library"] == lib_b,
-                             f"{metric}_Mean_{label}"].dropna()
-            # Student's test, the same one p_value() uses for the per-sample
-            # comparisons, so the whole file reports one test
-            t_stat, p_val = stats.ttest_ind(a, b)
-            rows.append({
-                "Metric": metric,
-                "Comparison": f"{lib_a} vs {lib_b}",
-                "Mean_1": a.mean(),
-                "Mean_2": b.mean(),
-                "T": t_stat,
-                "p": p_val,
-            })
-    print(pd.DataFrame(rows).to_string(index=False))
