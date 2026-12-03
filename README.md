@@ -86,7 +86,7 @@ The MPRA tables are per-sequence activity and are named by transactivator and co
 | `F01f_double_mutant_activity_plot_vertical.py` | Fig. 1F | `F4_double_mutant_activity_V2.csv` | Reporter activity of the designed double mutants |
 | `F01g_syntax_activity_vertical.py` | Fig. 1G | mean tables | Six-operator activity across inter-operator distance |
 | `F02a_reporter_assay_all_colour_V4.py` | Fig. 2A | `reporter_argmax.xlsx`, `reporter_ucb.xlsx` | Relative activity and leakiness of Lib1–Lib3 |
-| `F02c_toxic_gene_expression_plot_V7.py` | Fig. 2B | `toxic_gene_expression_raw_data_V9.csv` | Cell viability under HSV-TK/ganciclovir |
+| `F02c_toxic_gene_expression_plot_V9.py` | Fig. 2C | `toxic_gene_expression_raw_data_V9.csv` | Cell viability under HSV-TK/ganciclovir |
 | `S01_library_construction.py` | Supp. Fig. 1 | mean tables, `final_library.csv` | Designed syntax grid with marginals |
 | `S02_representation_tsne.py` | Supp. Fig. 2 | mean tables, Evo2 and Sei embeddings | t-SNE of the library in both representations |
 | `S03_replicate_scatter.py` | Supp. Fig. 3 | replicate tables | Biological replicate concordance, four conditions |
