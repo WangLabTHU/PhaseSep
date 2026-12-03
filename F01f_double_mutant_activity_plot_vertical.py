@@ -14,7 +14,7 @@ INPUT_CSV = os.path.join(DATA_DIR, 'F4_double_mutant_activity_V2.csv')
 FIG_STEM = 'F01f_double_mutant_activity_vertical'
 CONTROL_ALIASES = ('WT', 'Baseline TRE')
 DPI = 600
-# Reference value is 0.18; raised so the rotated x tick labels and x label are not
+# Reference value is 0.28; raised so the rotated x tick labels and x label are not
 # clipped at the bottom of the 35 x 59 mm canvas (see the module docstring).
 BOTTOM_MARGIN = 0.28
 

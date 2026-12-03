@@ -10,7 +10,7 @@ from scipy import stats
 DATA_DIR = './data'
 FIG_DIR = './figs'
 INPUT_CSV = os.path.join(DATA_DIR, 'toxic_gene_expression_raw_data_V9.csv')
-FIG_STEM = 'F02c_Cell_Viability_Plot_V7'
+FIG_STEM = 'F02c_Cell_Viability_Plot_V9'
 DPI = 600
 
 # ==========================================
