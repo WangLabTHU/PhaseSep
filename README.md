@@ -68,10 +68,10 @@ The MPRA tables are per-sequence activity and are named by transactivator and co
 | `data/7_exp_mean_TO_{induced,uninduced}.tsv` | The same for the canonical rtTA system |
 | `data/F1_IDR_activity.csv` | Reporter activity of the IDR–rtTA panel, Fig. 1B |
 | `data/F1_dox responsive curve plot.xlsx` | Doxycycline dose–response, Fig. 1C |
-| `data/F4_double_mutant_activity.csv` | Reporter activity of the double mutants, Fig. 1F |
+| `data/F4_double_mutant_activity_V2.csv` | Reporter activity of the double mutants, Fig. 1F |
 | `data/reporter_argmax.xlsx` | Measured Lib1 and Lib2 candidates, Fig. 2A |
 | `data/reporter_ucb.xlsx` | Measured Lib3 candidates, Fig. 2A |
-| `data/toxic_gene_expression_raw_data_V7.csv` | HSV-TK/ganciclovir viability, Fig. 2B |
+| `data/toxic_gene_expression_raw_data_V9.csv` | HSV-TK/ganciclovir viability, Fig. 2B |
 | `data/cgan_template/` | The four templates the designs are built from, and the published positive controls |
 | `data/cgan_train/` | HEK293T enhancers for the DeepSEED model and the motif-filtered control set |
 | `data/predictor_train/` | Sequence table of the round-1 predictor |
@@ -83,10 +83,10 @@ The MPRA tables are per-sequence activity and are named by transactivator and co
 | `F01b_IDR_activity_2panels_vertical.py` | Fig. 1B | `F1_IDR_activity.csv` | IDR–rtTA reporter activity, induced and uninduced |
 | `F01c_dox_responsive_curve.py` | Fig. 1C | `F1_dox responsive curve plot.xlsx` | Doxycycline dose–response with the Hill fit |
 | `F01e_single_mutagenesis_heatmap.py` | Fig. 1E | replicate tables | Single-substitution landscape of the 19 bp tetO |
-| `F01f_double_mutant_activity_plot_vertical.py` | Fig. 1F | `F4_double_mutant_activity.csv` | Reporter activity of the designed double mutants |
+| `F01f_double_mutant_activity_plot_vertical.py` | Fig. 1F | `F4_double_mutant_activity_V2.csv` | Reporter activity of the designed double mutants |
 | `F01g_syntax_activity_vertical.py` | Fig. 1G | mean tables | Six-operator activity across inter-operator distance |
 | `F02a_reporter_assay_all_colour_V4.py` | Fig. 2A | `reporter_argmax.xlsx`, `reporter_ucb.xlsx` | Relative activity and leakiness of Lib1–Lib3 |
-| `F02c_toxic_gene_expression_plot_V7.py` | Fig. 2B | `toxic_gene_expression_raw_data_V7.csv` | Cell viability under HSV-TK/ganciclovir |
+| `F02c_toxic_gene_expression_plot_V7.py` | Fig. 2B | `toxic_gene_expression_raw_data_V9.csv` | Cell viability under HSV-TK/ganciclovir |
 | `S01_library_construction.py` | Supp. Fig. 1 | mean tables, `final_library.csv` | Designed syntax grid with marginals |
 | `S02_representation_tsne.py` | Supp. Fig. 2 | mean tables, Evo2 and Sei embeddings | t-SNE of the library in both representations |
 | `S03_replicate_scatter.py` | Supp. Fig. 3 | replicate tables | Biological replicate concordance, four conditions |
