@@ -2,6 +2,7 @@ import os
 from functools import reduce
 
 import joblib
+import matplotlib.colors as mcolors
 import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
 import numpy as np
@@ -179,7 +180,8 @@ for _, row in pos_plot_df.iterrows():
 width_inch = 136 / 25.4
 height_inch = 55 / 25.4
 
-fig = plt.figure(figsize=(width_inch, height_inch), layout='constrained')
+# constrained_layout=True is the pre-3.6 spelling of layout='constrained'
+fig = plt.figure(figsize=(width_inch, height_inch), constrained_layout=True)
 
 gs_master = gridspec.GridSpec(1, 4, width_ratios=[1, 1, 0.15, 0.05], wspace=0.1)
 
@@ -187,48 +189,38 @@ ax_ind = fig.add_subplot(gs_master[0, 0])
 ax_unind = fig.add_subplot(gs_master[0, 1], sharex=ax_ind, sharey=ax_ind)
 cbar_ax = fig.add_subplot(gs_master[0, 3])
 
-# --- 5. Unified Colormap Setup ---
-cmap_shared = sns.diverging_palette(10, 130, sep=10, as_cmap=True)
+# --- 5. Two-colour colormap (no white midpoint) ---
+cmap_shared = mcolors.LinearSegmentedColormap.from_list(
+    "red_green_two_color",
+    ["#0d2b6f", "#daeafa"],
+)
 cmap_shared.set_bad(color='white')
-norm_shared = plt.Normalize(vmin=-3.0, vmax=1.0)
+norm_shared = plt.Normalize(vmin=-4.0, vmax=0)
 
-# --- 6. Render Panels using Seaborn Heatmap with masks ---
-# the cells are parted by white seams, not by the black ones the V2 code draws: the
-# assembled artwork (supp_5_horizontal_double_mutant.tif) has no black mesh anywhere
-mask_ind = np.isnan(matrix_induced)
-mask_unind = np.isnan(matrix_uninduced)
+# --- 6. Render Panels ---
+im_ind = ax_ind.imshow(matrix_induced, cmap=cmap_shared, norm=norm_shared,
+                       aspect='equal', origin='upper', zorder=1)
+ax_ind.set_title("Induced Activity", fontweight='bold', fontsize=5.5, color='black', pad=3)
 
-sns.heatmap(
-    matrix_induced,
-    ax=ax_ind,
-    cmap=cmap_shared,
-    norm=norm_shared,
-    cbar=False,
-    mask=mask_ind,
-    linewidths=0.25,
-    linecolor='white',
-    square=True,
-)
-ax_ind.set_title("Induced Activity", fontweight='bold', fontsize=5.5, color='#012f48', pad=3)
-
-sns.heatmap(
-    matrix_uninduced,
-    ax=ax_unind,
-    cmap=cmap_shared,
-    norm=norm_shared,
-    cbar=False,
-    mask=mask_unind,
-    linewidths=0.25,
-    linecolor='white',
-    square=True,
-)
-ax_unind.set_title("Leakiness", fontweight='bold', fontsize=5.5, color='#669aba', pad=3)
+im_unind = ax_unind.imshow(matrix_uninduced, cmap=cmap_shared, norm=norm_shared,
+                           aspect='equal', origin='upper', zorder=1)
+ax_unind.set_title("Leakiness", fontweight='bold', fontsize=5.5, color='black', pad=3)
 
 # Axis Configurations
 for ax in [ax_ind, ax_unind]:
-    ax.set_xticks(np.arange(0.5, max_pos, 2))
+    # origin='upper' is flipped by this explicit ylim, so 19 sits at the top as in the
+    # artwork (the same orientation the previous invert_yaxis gave)
+    ax.set_xlim(-0.5, max_pos - 0.5)
+    ax.set_ylim(-0.5, max_pos - 0.5)
+
+    ax.set_xticks(np.arange(-0.5, max_pos, 1), minor=True)
+    ax.set_yticks(np.arange(-0.5, max_pos, 1), minor=True)
+    ax.grid(which='minor', color='white', linestyle='-', linewidth=0.25)
+    ax.tick_params(axis='both', which='minor', length=0, width=0)
+
+    ax.set_xticks(range(0, max_pos, 2))
     ax.set_xticklabels(range(1, max_pos + 1, 2))
-    ax.set_yticks(np.arange(0.5, max_pos, 2))
+    ax.set_yticks(range(0, max_pos, 2))
     ax.set_yticklabels(range(1, max_pos + 1, 2))
     ax.tick_params(axis='both', which='major', length=1.5, width=0.25, pad=1)
 
@@ -236,14 +228,13 @@ for ax in [ax_ind, ax_unind]:
     ax.yaxis.tick_right()
     ax.yaxis.set_label_position("right")
 
-    # seaborn's heatmap turns every spine off; the artwork keeps the frame on the two
-    # sides that carry the ticks (bottom and right) and leaves the other two open
-    for side in ('top', 'left'):
-        ax.spines[side].set_visible(False)
-    for side in ('bottom', 'right'):
-        ax.spines[side].set_visible(True)
-        ax.spines[side].set_linewidth(0.25)
-        ax.spines[side].set_color('black')
+    # the frame stays on the two sides that carry the ticks and is white on the other two
+    ax.spines['top'].set_edgecolor('white')
+    ax.spines['left'].set_edgecolor('white')
+    ax.spines['bottom'].set_edgecolor('black')
+    ax.spines['bottom'].set_linewidth(0.25)
+    ax.spines['right'].set_edgecolor('black')
+    ax.spines['right'].set_linewidth(0.25)
 
 # Common axis labels
 ax_ind.set_xlabel('1st Mutation Position (bp)', fontweight='bold', fontsize=5.5)
@@ -252,19 +243,12 @@ ax_unind.set_ylabel('2nd Mutation Position (bp)', fontweight='bold', fontsize=5.
 
 ax_ind.tick_params(axis='y', labelright=False)
 
-# The reference artwork (supp_5_horizontal_double_mutant.tif) runs the second mutation
-# position downwards and the first one upwards, 19 at the top; the V2 code draws them
-# the other way round, so the shared axis is flipped here to match the artwork.
-ax_ind.invert_yaxis()
-
 # --- 7. Colorbar Setup ---
-sm = plt.cm.ScalarMappable(cmap=cmap_shared, norm=norm_shared)
-sm.set_array([])
-cbar = fig.colorbar(sm, cax=cbar_ax)
+cbar = fig.colorbar(im_ind, cax=cbar_ax)
 cbar.ax.tick_params(labelsize=5, length=1.5, width=0.25, pad=1)
 cbar.outline.set_linewidth(0.25)
-cbar.set_label('Relative mean calibrated MPRA activity (vs. WT)', fontweight='bold',
-               labelpad=4, fontsize=5)
+label = "Mean relative MPRA activity \n log$_2$ (Variants/Standard TRE)"
+cbar.set_label(label, fontweight='bold', labelpad=4, fontsize=5)
 
 # --- 8. Save outputs ---
 # dpi is given to the png only: on the vector formats it only rounds the tight bbox,

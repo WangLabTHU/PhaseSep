@@ -10,7 +10,7 @@ from scipy import stats
 DATA_DIR = './data'
 FIG_DIR = './figs'
 INPUT_CSV = os.path.join(DATA_DIR, 'toxic_gene_expression_raw_data_V9.csv')
-FIG_STEM = 'F02c_Cell_Viability_Plot_V9'
+FIG_STEM = 'F02c_Cell_Viability_Plot_V7'
 DPI = 600
 
 # ==========================================
@@ -205,7 +205,7 @@ def get_p_and_stars(sample_a, sample_b, dox_cond="-"):
     vals_b = df_clean[
         (df_clean["Sample"] == sample_b) & (df_clean["Dox"] == dox_cond)
     ]["Normalized_Viability"].values
-    _, p_val = stats.ttest_ind(vals_a, vals_b)
+    _, p_val = stats.ttest_ind(vals_a, vals_b, equal_var=False)
     stars = (
         "***"
         if p_val < 0.001
@@ -447,7 +447,7 @@ for dox_cond, data in (("-", dox_minus_data), ("+", dox_plus_data)):
         print(f"[report]   {sample}: {data['Mean_Viability'].iloc[i]:.2f} "
               f"+/- {data['SD'].iloc[i]:.2f} (n={len(group_vals)})")
 
-print(f"[report] two-sided t-test, Dox-: S3 vs S7 p={p_s3_s7:.4g} ({stars_s3_s7}); "
+print(f"[report] Welch t-test, Dox-: S3 vs S7 p={p_s3_s7:.4g} ({stars_s3_s7}); "
       f"S1 vs S7 p={p_s1_s7:.4g} ({stars_s1_s7})")
 
 print(f"[report] Bracket base y={base_y:.3f}, step={step_y}, top ylim="

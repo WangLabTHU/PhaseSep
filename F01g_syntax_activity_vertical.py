@@ -202,7 +202,9 @@ ax2.set_xlim(0, 28)
 ax2.set_ylim(0, 20)
 
 # --- SINGLE SHARED Y-AXIS LABEL ---
-fig.supylabel('Mean calibrated MPRA activity', fontweight='bold', fontsize=5, x=0.08)
+# fig.supylabel needs matplotlib >= 3.4; fig.text works on older versions too
+fig.text(0.08, 0.5, 'Mean calibrated MPRA activity a.u.', ha='left', va='center',
+         rotation='vertical', fontweight='bold', fontsize=5)
 
 # --- GLOBAL TICK, SPINE & LAYOUT CONFIGURATION ---------------------------------
 

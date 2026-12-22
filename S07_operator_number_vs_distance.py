@@ -146,11 +146,10 @@ for i, gap_num in enumerate(GAP_LIST):
     plot_styled_errorbar(ax, group_tet_on_expression['motif_num'], group_tet_on_expression['mean'], group_tet_on_expression['std'], '-o', 'blue', 'rtTA' if i == 0 else "")
     ax.axhline(y=FUS_WT_EXPRESSION, color='red', linestyle='--', label='Standard TRE (with FUS-rtTA)', linewidth=0.5, alpha=0.6)
     ax.axhline(y=TETR_WT_EXPRESSION, color='blue', linestyle='--', label='Standard TRE (with rtTA)', linewidth=0.5, alpha=0.6)
-    ax.set_ylabel('Mean Induced Activity', fontsize=5)
     ax.set_xlim(1, 8)
     ax.set_ylim(0, 50)
     ax.tick_params(axis='both', which='major', length=1, width=0.25, labelsize=5, pad=1)
-    ax.text(-0.25, 0.5, f'distance = {gap_num} bp', va='center', ha='left', rotation=90, fontsize=6, transform=ax.transAxes)
+    ax.text(-0.34, 0.5, f'distance = {gap_num} bp', va='center', ha='left', rotation=90, fontsize=6, transform=ax.transAxes)
 
     # Column 2: Leakiness
     ax = axes[i, 1]
@@ -158,7 +157,6 @@ for i, gap_num in enumerate(GAP_LIST):
     plot_styled_errorbar(ax, group_tet_on_leakiness['motif_num'], group_tet_on_leakiness['mean'], group_tet_on_leakiness['std'], '-o', 'blue', 'rtTA' if i == 0 else "")
     ax.axhline(y=FUS_WT_LEAKINESS, color='red', linestyle='--', label='Standard TRE (with FUS-rtTA)', linewidth=0.5, alpha=0.6)
     ax.axhline(y=TETR_WT_LEAKINESS, color='blue', linestyle='--', label='Standard TRE (with rtTA)', linewidth=0.5, alpha=0.6)
-    ax.set_ylabel('Mean Leakiness', fontsize=5)
     ax.set_xlim(1, 8)
     ax.set_ylim(0, 20)
     ax.tick_params(axis='both', which='major', length=1, width=0.25, labelsize=5, pad=1)
@@ -169,7 +167,6 @@ for i, gap_num in enumerate(GAP_LIST):
     plot_styled_errorbar(ax, group_tet_on_lfc['motif_num'], group_tet_on_lfc['mean'], group_tet_on_lfc['std'], '-o', 'blue', 'rtTA' if i == 0 else "")
     ax.axhline(y=FUS_WT_LFC, color='red', linestyle='--', label='Standard TRE (with FUS-rtTA)', linewidth=0.5, alpha=0.6)
     ax.axhline(y=TETR_WT_LFC, color='blue', linestyle='--', label='Standard TRE (with rtTA)', linewidth=0.5, alpha=0.6)
-    ax.set_ylabel('Mean LFC', fontsize=5)
     ax.set_xlim(1, 8)
     ax.set_ylim(0, 15)
     ax.tick_params(axis='both', which='major', length=1, width=0.25, labelsize=5, pad=1)
@@ -194,19 +191,41 @@ fig.legend(handles, labels,
            ncol=2, frameon=False, fontsize=5)
 
 # Column titles at the top
-axes[0, 0].set_title('Induced Activity', fontsize=6, pad=3)
-axes[0, 1].set_title('Leakiness', fontsize=6, pad=3)
-axes[0, 2].set_title('Log fold change', fontsize=6, pad=3)
+axes[0, 0].set_title('Induced Activity', fontsize=6, pad=3, fontweight='bold')
+axes[0, 1].set_title('Leakiness', fontsize=6, pad=3, fontweight='bold')
+axes[0, 2].set_title('Fold Induction', fontsize=6, pad=3, fontweight='bold')
 
-fig.subplots_adjust(hspace=0.25, wspace=0.3, bottom=0.15, top=0.92, left=0.12, right=0.98)
+fig.subplots_adjust(hspace=0.25, wspace=0.45, bottom=0.15, top=0.92, left=0.16, right=0.98)
+
+# Shared y-axis labels per column
+col_ylabels = [
+    'Mean  calibrated MPRA activity (a.u.)',
+    'Mean  calibrated MPRA activity (a.u.)',
+    'Fold Induction (log$_2$)',
+]
+
+for j, ylabel in enumerate(col_ylabels):
+    col_pos = axes[0, j].get_position()
+    y_center = 0.5 * (axes[0, j].get_position().y1 + axes[-1, j].get_position().y0)
+    fig.text(
+        col_pos.x0 - 0.03,
+        y_center,
+        ylabel,
+        va='center',
+        ha='center',
+        rotation=90,
+        fontsize=5,
+    )
 
 # --- SAVE (png, svg and pdf, as required) -------------------------------------
-# the reference wrote the pdf transparent and the svg opaque; both are kept, and the
-# png follows the svg. No bbox_inches: the reference's own margins are the layout.
-plt.savefig(os.path.join(FIG_DIR, f'{FIG_STEM}.pdf'), format='pdf', transparent=True)
-plt.savefig(os.path.join(FIG_DIR, f'{FIG_STEM}.svg'), format='svg', transparent=False)
+# the reference wrote the pdf transparent and the svg opaque, both with
+# bbox_inches='tight'; the png follows the svg and the same tight box.
+plt.savefig(os.path.join(FIG_DIR, f'{FIG_STEM}.pdf'), format='pdf', transparent=True,
+            bbox_inches='tight')
+plt.savefig(os.path.join(FIG_DIR, f'{FIG_STEM}.svg'), format='svg', transparent=False,
+            bbox_inches='tight')
 plt.savefig(os.path.join(FIG_DIR, f'{FIG_STEM}.png'), format='png', dpi=DPI,
-            transparent=False)
+            transparent=False, bbox_inches='tight')
 plt.close()
 
 
