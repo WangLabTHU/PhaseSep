@@ -18,10 +18,6 @@ plt.rcParams['font.family'] = 'sans-serif'
 plt.rcParams['font.sans-serif'] = ['Helvetica', 'Arial', 'DejaVu Sans']
 plt.rcParams['svg.fonttype'] = 'none'
 
-# The library of the model: _model beside this file (refs_dqx/model.py is byte for byte
-# refs_dqx/scripts/lib_attnbilstm.py, and both take their helpers -- open_fa, open_exp, seq2onehot,
-# EarlyStopping -- from utils.py). ./scripts and the project root are looked in too, so the file
-# also runs from inside the reference tree.
 for _library in (os.path.dirname(os.path.abspath(__file__)), './scripts', './'):
     if _library and os.path.isdir(_library) and _library not in sys.path:
         sys.path.append(_library)
@@ -31,15 +27,10 @@ try:
 except ImportError:
     from model import AttnBilstm_language, open_fa, open_exp
 
-# The project layout: the tables in ./data, the split in ./preds, the weights in ./checks,
-# the figures in ./figs
 DATA_DIR = './data'
 FIG_DIR = './figs'
 DPI = 300
 
-# What S09_train_model.py writes: the held-out tenth here, the three branches under
-# ./checks/<model>/. The library builds a branch's directory as savepath + model_name, so that
-# one keeps its trailing slash, and so does the split directory for symmetry.
 SPLIT_DIR = './preds/S08_training_data/'
 MODEL_NAME = 'round1_holdout'
 CHECKPOINT_DIR = './checks/' + MODEL_NAME + '/'
@@ -70,7 +61,7 @@ def plot_reg(label_real, label_pred, stem, c1="indianred"):
     r_test = r(label_real, label_pred)
     testdata = pd.DataFrame({'pred': label_pred, 'label': label_real})
 
-    sns.set_style("white")
+    sns.set_style("ticks")
     font = {'size' : 18}
     matplotlib.rc('font', **font)
     matplotlib.rc('font',**{'family':'sans-serif','sans-serif':['Helvetica']})
@@ -83,12 +74,23 @@ def plot_reg(label_real, label_pred, stem, c1="indianred"):
         s=18,
         c=c1,
         edgecolors='k',
-        linewidth=0.35
+        linewidth=0.35,
+        rasterized=True
     )
 
     lim_min = min(testdata['label'].min(), testdata['pred'].min())
     lim_max = max(testdata['label'].max(), testdata['pred'].max())
-    lims = [lim_min, lim_max]
+    lims = [-0.05, lim_max]
+
+    # end the axis on the next tick at the top, as in S03 (ticks at both ends);
+    # the tick locator reads the tick label size, so set it before asking for ticks
+    ax.tick_params(axis='both', labelsize=12)
+    ax.set_xlim(lims)
+    ax.set_ylim(lims)
+    _ticks = ax.get_xticks()
+    _above = _ticks[_ticks > lim_max]
+    if len(_above):
+        lims = [lims[0], float(_above.min())]
 
     ax.plot(
         lims,
@@ -100,6 +102,15 @@ def plot_reg(label_real, label_pred, stem, c1="indianred"):
 
     ax.set_xlim(lims)
     ax.set_ylim(lims)
+
+    # ticks at both ends: the lower limit itself and the top tick
+    _ticks = ax.get_xticks()
+    _tick_list = np.r_[lims[0], _ticks[(_ticks > lims[0] + 0.1) & (_ticks <= lims[1] + 1e-9)]]
+    _tick_labels = [f'{v:g}' for v in _tick_list]
+    ax.set_xticks(_tick_list)
+    ax.set_xticklabels(_tick_labels)
+    ax.set_yticks(_tick_list)
+    ax.set_yticklabels(_tick_labels)
 
     text_str = f'PCC = {r_test:.3f}'
     ax.text(
@@ -135,8 +146,6 @@ def evaluate_branch(task_name, base_dir, checkpoint_base, length=252, color="med
     seqs_file = os.path.join(base_dir, "test_seqs.txt")
     label_file = os.path.join(base_dir, f"test_{task_name}.txt")
 
-    # the split, the labels and the weights all have to be where the paths say, and they are
-    # written by S09_train_model.py, so say what is missing rather than dying inside the library
     for needed in (seqs_file, label_file, model_path):
         if not os.path.exists(needed):
             raise FileNotFoundError(
@@ -196,7 +205,7 @@ def evaluate_ndcg_scores(true_dict, pred_dict, ks=None, stem=None):
             print(f"  NDCG@{k:<3}: {score:.4f}")
         all_results[branch] = ndcg_scores
 
-    sns.set_style("white")
+    sns.set_style("ticks")
     font = {'size' : 14}
     matplotlib.rc('font', **font)
     matplotlib.rc('font',**{'family':'sans-serif','sans-serif':['Helvetica']})

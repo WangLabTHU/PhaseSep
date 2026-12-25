@@ -104,7 +104,7 @@ for row_idx, (treatment, point_color) in enumerate(TREATMENTS):
         ax.scatter(data_x_clean, data_y_clean, alpha=0.9, s=18, c=point_color, edgecolors='k',
                    linewidth=0.35, rasterized=True)
 
-        lims = [0, 6]
+        lims = [-4, 7]
 
         ax.plot(lims, lims, 'k--', alpha=0.45, zorder=0)
         ax.set_xlim(lims)
